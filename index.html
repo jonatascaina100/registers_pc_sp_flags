@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Registradores PC, SP e Flags</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0f14;
+    --surface: #13161e;
+    --surface2: #1a1e29;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.14);
+
+    --green: #00e87a;
+    --green-dim: #00e87a22;
+    --red: #ff4466;
+    --red-dim: #ff446622;
+    --amber: #ffaa00;
+    --amber-dim: #ffaa0022;
+    --blue: #4d9fff;
+    --blue-dim: #4d9fff22;
+    --purple: #b89cff;
+    --purple-dim: #b89cff22;
+
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    padding: 2rem;
+    background-image:
+      radial-gradient(ellipse 60% 40% at 15% 0%, #4d9fff0a 0%, transparent 60%),
+      radial-gradient(ellipse 50% 40% at 85% 90%, #00e87a08 0%, transparent 60%);
+  }
+
+  .wrap { max-width: 920px; margin: 0 auto; }
+
+  h1 {
+    font-size: 13px;
+    font-family: var(--mono);
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  h1::before {
+    content: '';
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--blue);
+    box-shadow: 0 0 8px var(--blue);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100% { opacity: 1 } 50% { opacity: .4 } }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 1.5rem; }
+  .tab {
+    font-family: var(--mono); font-size: 13px; font-weight: 600;
+    padding: 12px 22px; border-radius: 999px; border: 1px solid var(--border2);
+    background: var(--surface2); color: var(--muted); cursor: pointer;
+    transition: all .2s; letter-spacing: 0.02em;
+  }
+  .tab:hover { border-color: rgba(255,255,255,0.25); color: var(--text); }
+  .tab.active { background: var(--blue-dim); border-color: var(--blue); color: var(--blue); box-shadow: 0 0 18px var(--blue-dim); }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; margin-bottom: 16px; }
+  .card-label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 1rem; }
+  .card-note { font-size: 13px; color: var(--muted); line-height: 1.7; }
+
+  /* ===== REGISTER SELECTOR ===== */
+  .reg-sel-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .rsb {
+    border-radius: 12px; padding: 16px 10px; text-align: center;
+    border: 1px solid var(--border); background: var(--surface2);
+    cursor: pointer; transition: all .2s; font-family: inherit; color: var(--text);
+  }
+  .rsb:hover { border-color: var(--border2); transform: translateY(-1px); }
+  .rsb.sel { border-width: 1.5px; }
+  .rsb.pc.sel { background: var(--blue-dim);  border-color: var(--blue); }
+  .rsb.sp.sel { background: var(--green-dim); border-color: var(--green); }
+  .rsb.fl.sel { background: var(--amber-dim); border-color: var(--amber); }
+  .rsb-icon { font-size: 22px; margin-bottom: 6px; }
+  .rsb-name { font-family: var(--mono); font-size: 13px; font-weight: 700; letter-spacing: 0.04em; }
+  .rsb-full { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-top: 3px; }
+  .rsb.pc.sel .rsb-name { color: var(--blue); }
+  .rsb.sp.sel .rsb-name { color: var(--green); }
+  .rsb.fl.sel .rsb-name { color: var(--amber); }
+
+  /* ===== STATE GRID ===== */
+  .state-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .st-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; transition: all .3s; }
+  .st-card.highlight { border-width: 1.5px; }
+  .st-card.pc-hl { border-color: var(--blue);  background: var(--blue-dim);  box-shadow: 0 0 16px var(--blue-dim); }
+  .st-card.sp-hl { border-color: var(--green); background: var(--green-dim); box-shadow: 0 0 16px var(--green-dim); }
+  .st-card.fl-hl { border-color: var(--amber); background: var(--amber-dim); box-shadow: 0 0 16px var(--amber-dim); }
+  .st-label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .st-val { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--text); transition: all .3s; }
+  .st-val.changed { color: var(--blue); }
+  .st-card.sp-hl .st-val.changed { color: var(--green); }
+  .st-card.fl-hl .st-val.changed { color: var(--amber); }
+
+  /* ===== FLAGS VISUAL ===== */
+  .flags-visual { display: flex; gap: 8px; flex-wrap: wrap; }
+  .flag-card {
+    border-radius: 10px; padding: 10px 16px; border: 1px solid var(--border);
+    background: var(--surface2); text-align: center; min-width: 70px;
+    transition: all .3s; cursor: pointer;
+  }
+  .flag-card:hover { border-color: var(--border2); }
+  .flag-card.set { background: var(--amber-dim); border-color: var(--amber); box-shadow: 0 0 14px var(--amber-dim); }
+  .flag-name { font-family: var(--mono); font-size: 14px; font-weight: 700; color: var(--text); }
+  .flag-card.set .flag-name { color: var(--amber); }
+  .flag-val { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .flag-card.set .flag-val { color: var(--amber); }
+  .flag-meaning { font-family: var(--mono); font-size: 9px; color: var(--muted); margin-top: 2px; opacity: .7; }
+
+  /* ===== STACK VISUAL ===== */
+  .stack-vis { display: flex; flex-direction: column; gap: 5px; }
+  .stack-frame {
+    border-radius: 8px; padding: 9px 14px; border: 1px solid var(--border);
+    font-family: var(--mono); font-size: 11px; display: flex;
+    justify-content: space-between; align-items: center; transition: all .3s;
+    background: var(--surface2);
+  }
+  .stack-frame.pushed { background: var(--green-dim); border-color: var(--green); animation: fadeIn .3s; }
+  .stack-frame.popped { opacity: .35; text-decoration: line-through; }
+  @keyframes fadeIn { from { opacity:0; transform: translateY(-4px); } to { opacity:1; transform: none; } }
+  .sp-indicator { font-size: 10px; color: var(--green); font-weight: 700; }
+  .stack-addr { color: var(--muted); font-size: 10px; }
+  .stack-val { color: var(--text); font-size: 11px; }
+
+  /* ===== STEP NODES ===== */
+  .sn-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .sn { border-radius: 10px; padding: 10px 6px; text-align: center; border: 1px solid var(--border); background: var(--surface2); transition: all .25s; }
+  .sn.active { border-color: var(--blue); background: var(--blue-dim); box-shadow: 0 0 16px var(--blue-dim); transform: translateY(-2px); }
+  .sn.done { border-color: var(--green); background: var(--green-dim); }
+  .sn-n { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-bottom: 4px; }
+  .sn.active .sn-n { color: var(--blue); }
+  .sn.done .sn-n { color: var(--green); }
+  .sn-name { font-size: 11px; font-weight: 700; color: var(--text); line-height: 1.3; }
+  .sn.active .sn-name { color: var(--blue); }
+  .sn.done .sn-name { color: var(--green); }
+  .sn-sub { font-family: var(--mono); font-size: 9px; color: var(--muted); margin-top: 3px; }
+
+  /* ===== DETAIL ===== */
+  .detail-box {
+    border-radius: 14px; padding: 18px 22px; font-size: 13.5px; line-height: 1.75;
+    border: 1px solid var(--border); background: var(--surface2); color: var(--muted);
+    min-height: 90px; transition: all .3s;
+  }
+  .detail-box.pc { border-color: var(--blue);  background: var(--blue-dim);  box-shadow: 0 0 24px var(--blue-dim);  color: #cfe4ff; }
+  .detail-box.sp { border-color: var(--green); background: var(--green-dim); box-shadow: 0 0 24px var(--green-dim); color: #c4fde2; }
+  .detail-box.fl { border-color: var(--amber); background: var(--amber-dim); box-shadow: 0 0 24px var(--amber-dim); color: #ffe2ad; }
+
+  /* ===== BUTTONS ===== */
+  button {
+    font-family: var(--mono); font-size: 12px; font-weight: 600;
+    padding: 10px 18px; border-radius: 8px; border: 1px solid var(--border2);
+    background: var(--surface2); color: var(--text); cursor: pointer;
+    letter-spacing: 0.04em; transition: all .15s;
+  }
+  button:hover:not(:disabled) { background: #222738; border-color: rgba(255,255,255,0.25); transform: translateY(-1px); }
+  button:active:not(:disabled) { transform: translateY(0) scale(0.98); }
+  button:disabled { opacity: 0.35; cursor: default; }
+  .step-btn { background: var(--blue-dim); border-color: var(--blue); color: var(--blue); }
+  .step-btn:hover:not(:disabled) { background: #4d9fff33; box-shadow: 0 0 16px var(--blue-dim); }
+
+  .btn-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .cycle-counter {
+    font-family: var(--mono); font-size: 11px; color: var(--muted);
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 20px; padding: 8px 16px; margin-left: auto;
+  }
+  .cycle-counter span { color: var(--green); font-weight: 700; }
+
+  /* ===== FLAGS REFERENCE TAB ===== */
+  .flag-ref-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .fr-card { border-radius: 14px; border: 1px solid var(--border); overflow: hidden; background: var(--surface2); }
+  .fr-header { padding: 12px 16px; font-size: 13px; font-weight: 700; border-bottom: 1px solid var(--border); font-family: var(--mono); }
+  .fr-body { padding: 14px 16px; font-size: 12.5px; color: var(--muted); line-height: 1.75; }
+  .fr-card.zf .fr-header { background: var(--blue-dim);   color: var(--blue); }
+  .fr-card.nf .fr-header { background: var(--green-dim);  color: var(--green); }
+  .fr-card.cf .fr-header { background: var(--amber-dim);  color: var(--amber); }
+  .fr-card.vf .fr-header { background: var(--red-dim);    color: var(--red); }
+  .mono-chip {
+    font-family: var(--mono); background: var(--surface); padding: 2px 6px; border-radius: 5px;
+    font-size: 11px; border: 1px solid var(--border2); color: var(--text);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Registradores PC, SP e Flags</h1>
+
+  <div class="tabs">
+    <div class="tab active" id="t-sim" onclick="setTab('sim')">Simulador</div>
+    <div class="tab" id="t-flags" onclick="setTab('flags')">Flags em detalhe</div>
+  </div>
+
+  <!-- ===================== TAB 1: SIMULADOR ===================== -->
+  <div id="panel-sim">
+
+    <div class="card">
+      <div class="card-label">Registrador</div>
+      <div class="reg-sel-row">
+        <button class="rsb pc sel" onclick="selReg('pc')">
+          <div class="rsb-icon">🎯</div>
+          <div class="rsb-name">PC</div>
+          <div class="rsb-full">Program Counter</div>
+        </button>
+        <button class="rsb sp" onclick="selReg('sp')">
+          <div class="rsb-icon">📚</div>
+          <div class="rsb-name">SP</div>
+          <div class="rsb-full">Stack Pointer</div>
+        </button>
+        <button class="rsb fl" onclick="selReg('fl')">
+          <div class="rsb-icon">🚦</div>
+          <div class="rsb-name">FLAGS</div>
+          <div class="rsb-full">Status Register</div>
+        </button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Estado atual</div>
+      <div class="state-grid" id="state-grid"></div>
+    </div>
+
+    <div class="card" id="extra-card" style="display:none">
+      <div class="card-label" id="extra-label">Visualização</div>
+      <div id="extra-vis"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Passos</div>
+      <div class="sn-grid" id="sn-grid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">O que está acontecendo</div>
+      <div class="detail-box pc" id="detail-box">Clique em um registrador acima e depois em "Próximo passo" para ver seu comportamento passo a passo.</div>
+    </div>
+
+    <div class="card">
+      <div class="btn-row">
+        <button class="step-btn" id="btn-next" onclick="stepSim()">Próximo passo ›</button>
+        <button onclick="resetSim()">Reiniciar</button>
+        <span class="cycle-counter" id="sim-ctr">Passo <span>0</span> de —</span>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:0">
+      <div class="card-note" id="sim-info"></div>
+    </div>
+
+  </div>
+
+  <!-- ===================== TAB 2: FLAGS DETALHE ===================== -->
+  <div id="panel-flags" style="display:none">
+    <div class="card">
+      <div class="card-label">Clique num flag para ver exemplos e quando ele é setado</div>
+      <div class="flags-visual" id="flag-ref-row">
+        <div class="flag-card" onclick="showFlagDetail('Z')"><div class="flag-name">Z</div><div class="flag-val">Zero</div><div class="flag-meaning">resultado = 0</div></div>
+        <div class="flag-card" onclick="showFlagDetail('N')"><div class="flag-name">N</div><div class="flag-val">Negative</div><div class="flag-meaning">bit alto = 1</div></div>
+        <div class="flag-card" onclick="showFlagDetail('C')"><div class="flag-name">C</div><div class="flag-val">Carry</div><div class="flag-meaning">carry/borrow</div></div>
+        <div class="flag-card" onclick="showFlagDetail('V')"><div class="flag-name">V</div><div class="flag-val">oVerflow</div><div class="flag-meaning">overflow signed</div></div>
+        <div class="flag-card" onclick="showFlagDetail('IF')"><div class="flag-name">IF</div><div class="flag-val">Interrupt</div><div class="flag-meaning">interrupts ON/OFF</div></div>
+        <div class="flag-card" onclick="showFlagDetail('DF')"><div class="flag-name">DF</div><div class="flag-val">Direction</div><div class="flag-meaning">string direction</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="flag-ref-grid" id="flag-detail-grid">
+        <div class="fr-card zf">
+          <div class="fr-header">Z — Zero Flag</div>
+          <div class="fr-body">Setado quando o resultado de uma operação é exatamente zero. Usado por <span class="mono-chip">B.EQ</span> / <span class="mono-chip">JE</span> (salta se igual) e <span class="mono-chip">B.NE</span> / <span class="mono-chip">JNE</span> (salta se diferente). Exemplo: <span class="mono-chip">CMP X0, X1</span> seta Z=1 quando X0==X1.</div>
+        </div>
+        <div class="fr-card nf">
+          <div class="fr-header">N — Negative Flag</div>
+          <div class="fr-body">Setado quando o bit mais significativo do resultado é 1 — ou seja, o resultado é negativo em complemento de dois. Usado por <span class="mono-chip">B.LT</span> / <span class="mono-chip">JL</span> (menor que, signed). <span class="mono-chip">SUB X0, X1</span> com X1 > X0 seta N=1.</div>
+        </div>
+        <div class="fr-card cf">
+          <div class="fr-header">C — Carry Flag</div>
+          <div class="fr-body">Setado quando há carry (adição ultrapassou o bit mais alto) ou borrow (subtração precisou emprestar). Para comparações unsigned, <span class="mono-chip">B.LO</span> / <span class="mono-chip">JB</span> usa C=1 para indicar "menor que". Também usado em aritmética de precisão múltipla.</div>
+        </div>
+        <div class="fr-card vf">
+          <div class="fr-header">V — Overflow Flag</div>
+          <div class="fr-body">Setado quando o resultado não cabe no tipo com sinal. Exemplo: <span class="mono-chip">INT_MAX + 1</span> em 32 bits → V=1. Diferente do Carry (que é para unsigned): V é para signed overflow. <span class="mono-chip">B.VS</span> / <span class="mono-chip">JO</span> salta se V=1. Raramente testado diretamente — <span class="mono-chip">B.LT</span> usa N≠V internamente.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:0">
+      <div class="card-note">Em x86, os flags estão no registrador RFLAGS (64 bits). Além de Z, N (SF), C, e V (OF), há: IF (Interrupt Flag — CLI/STI), DF (Direction Flag — CLD/STD para instruções de string), TF (Trap Flag — modo single-step do debugger), e RF (Resume Flag). Em ARM, os flags ficam no PSTATE (Process State) — separados de NZCV.</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ===================== TABS ===================== */
+function setTab(t) {
+  ['sim','flags'].forEach(k => {
+    document.getElementById('panel-'+k).style.display = k===t ? '' : 'none';
+    document.getElementById('t-'+k).className = 'tab' + (k===t ? ' active' : '');
+  });
+}
+
+/* ===================== FLAG DETAIL (tab 2) ===================== */
+const FLAG_DETAILS = {
+  Z:{cards:[
+    {cls:'zf',h:'Quando é setado',b:'Qualquer instrução aritmética ou lógica que produz resultado = 0. CMP X0, X1 quando X0 == X1. ADD que resulta em 0 (ex: -5 + 5). TST X0, #0xFF quando os bits testados são todos zero.'},
+    {cls:'nf',h:'Branches que usam Z',b:'B.EQ / JE: salta se Z=1 (igual). B.NE / JNE: salta se Z=0 (diferente). B.LE usa Z=1 OR N≠V. B.GE usa Z=1 OR N=V. LOOP em x86 decrementa RCX e salta se Z=0 (RCX ≠ 0).'},
+  ]},
+  N:{cards:[
+    {cls:'nf',h:'Quando é setado',b:'Quando o bit mais significativo do resultado é 1 — interpretado como negativo em complemento de dois. SUB que produz resultado negativo. CMP X0,X1 quando X0 < X1 (signed).'},
+    {cls:'zf',h:'Branches que usam N',b:'B.LT / JL: N ≠ V (menor que, signed). B.GE / JGE: N = V (maior ou igual, signed). B.MI: N=1 (minus — resultado negativo). Note: B.LT usa a combinação N≠V, não apenas N=1, para lidar com overflow.'},
+  ]},
+  C:{cards:[
+    {cls:'cf',h:'Quando é setado',b:'ADD: carry saiu do bit mais alto (ex: 0xFF + 0x01 em 8 bits = 0x00, C=1). SUB / CMP: borrow necessário (ex: 3 - 5 → C=1 porque 3 < 5 unsigned). SHR/LSR: bit deslocado para fora vai para C.'},
+    {cls:'vf',h:'Branches que usam C',b:'B.LO / JB: C=1 (abaixo, unsigned — lower). B.HS / JAE: C=0 (acima ou igual, unsigned). Crucial em aritmética de precisão múltipla: ADC (Add with Carry) soma o carry da operação anterior, permitindo somar números de 128, 256 bits.'},
+  ]},
+  V:{cards:[
+    {cls:'vf',h:'Quando é setado',b:'Overflow em operação com sinal: positivo + positivo = negativo (0x7FFFFFFF + 1 = 0x80000000). Negativo + negativo = positivo. Ou seja: quando o sinal do resultado é impossível dado os sinais dos operandos.'},
+    {cls:'cf',h:'Diferença de C vs V',b:'C é para unsigned: 0xFF + 0x01 = 0x100 → C=1, V=0. V é para signed: 0x7F + 0x01 = 0x80 → C=0, V=1 (127+1=-128 em signed 8-bit). Ambos podem ser setados simultaneamente em casos específicos.'},
+  ]},
+  IF:{cards:[
+    {cls:'zf',h:'Função',b:'Controla se a CPU aceita hardware interrupts (IRQs mascaráveis). IF=1: interrupts habilitados (CLI desativa, STI ativa). ISRs desabilitam IF automaticamente na entrada para evitar interrupt aninhado. IRET restaura RFLAGS incluindo IF.'},
+    {cls:'nf',h:'Uso crítico',b:'O kernel desativa IF durante seções críticas (spin locks, modificação de estruturas de IDT). Em userspace, IF é sempre 1 — instruções CLI/STI são privilegiadas (ring 0 apenas). Equivalente ARM: DAIF (Debug, SError, IRQ, FIQ masks) no PSTATE.'},
+  ]},
+  DF:{cards:[
+    {cls:'cf',h:'Função',b:'Controla a direção das instruções de string (REP MOVS, REP STOS, CMPS). DF=0 (CLD): índices RSI/RDI incrementam após cada operação (copia da esquerda para direita). DF=1 (STD): decrementam (copia da direita para esquerda).'},
+    {cls:'vf',h:'Por que importa',b:'memcpy com regiões sobrepostas: copiar [src, src+n] para [dst, dst+n] onde dst > src requer cópia reversa para não corromper os dados. O ABI do Linux exige DF=0 na entrada de funções — nunca deixe DF=1 ao chamar funções externas.'},
+  ]},
+};
+
+function showFlagDetail(f) {
+  const d = FLAG_DETAILS[f];
+  if (!d) return;
+  document.querySelectorAll('#flag-ref-row .flag-card').forEach(el => el.classList.remove('set'));
+  event.currentTarget.classList.add('set');
+  document.getElementById('flag-detail-grid').innerHTML = d.cards.map(c =>
+    `<div class="fr-card ${c.cls}"><div class="fr-header">${c.h}</div><div class="fr-body">${c.b}</div></div>`
+  ).join('');
+}
+
+/* ===================== SIMULATOR (tab 1) ===================== */
+const MODES = {
+  pc:{
+    cls:'pc', info:'O PC é o único registrador que a CPU atualiza automaticamente — avança após cada fetch. Você raramente o modifica diretamente; instruções de branch e call fazem isso por você. Em x86-64 é RIP, em ARM é PC (não diretamente acessível como registrador geral).',
+    steps:[
+      {pc:'0x0040_1000',sp:'0x7FFF_0080',flags:{Z:0,N:0,C:0,V:0},stack:[],
+       sname:'Fetch instrução',ssub:'PC → memória',
+       detail:'PC = 0x0040_1000. O processador coloca esse endereço no barramento de endereços e busca a instrução. Simultaneamente, o PC é incrementado para 0x0040_1004 (ARM) ou pelo tamanho da instrução x86. O PC nunca espera — já aponta para a próxima instrução enquanto a atual ainda está no pipeline.'},
+      {pc:'0x0040_1004',sp:'0x7FFF_0080',flags:{Z:0,N:0,C:0,V:0},stack:[],
+       sname:'PC avança',ssub:'automático',
+       detail:'PC = 0x0040_1004. O PC avançou automaticamente após o fetch anterior. Isso acontece no estágio Fetch do pipeline — não no Execute. Por isso, quando uma instrução de CALL é executada, o endereço de retorno salvo é PC+4 (ou PC + tamanho da instrução), já apontando para a instrução seguinte ao CALL.'},
+      {pc:'0x0040_1008',sp:'0x7FFF_0080',flags:{Z:0,N:0,C:0,V:0},stack:[],
+       sname:'Instrução normal',ssub:'PC += 4',
+       detail:'PC = 0x0040_1008. Mais um avanço normal. Em ARM, todas as instruções têm 4 bytes — PC sempre avança exatamente 4. Em x86, o incremento varia de 1 a 15 bytes dependendo da instrução. Por isso o decodificador x86 é complexo: ele precisa descobrir o tamanho da instrução antes de saber onde o próximo PC aponta.'},
+      {pc:'0x0040_2000',sp:'0x7FFF_0080',flags:{Z:0,N:0,C:0,V:0},stack:[],
+       sname:'Branch tomado',ssub:'PC = alvo',
+       detail:'PC = 0x0040_2000. Uma instrução de desvio (B, JMP, BEQ, JE...) foi executada — o PC recebeu o endereço alvo em vez de avançar normalmente. Isso é o que flush de pipeline significa: as instruções que estavam sendo buscadas para 0x0040_100C e 0x0040_1010 eram as erradas e precisam ser descartadas.'},
+      {pc:'0x0040_1050',sp:'0x7FFF_0070',flags:{Z:0,N:0,C:0,V:0},stack:['0x0040_100C (retorno)'],
+       sname:'CALL / BL',ssub:'PC = função',
+       detail:'PC = 0x0040_1050 (endereço da função chamada). BL (Branch with Link) em ARM salvou o endereço de retorno (0x0040_100C) em X30 (Link Register). CALL em x86 empurrou o endereço na stack e saltou. Quando a função executar RET, o PC voltará para 0x0040_100C — exatamente a instrução após o CALL.'},
+    ]
+  },
+  sp:{
+    cls:'sp', info:'O SP sempre aponta para o dado mais recentemente empilhado (top of stack). A stack cresce para baixo — empilhar decrementa o SP, desempilhar incrementa. Cada thread tem sua própria stack — é a região de memória que define "onde a thread está" em termos de chamadas de função.',
+    steps:[
+      {pc:'0x0040_1000',sp:'0x7FFF_0080',flags:{Z:0,N:0,C:0,V:0},stack:[{addr:'0x7FFF_0080',val:'[base da stack]',cls:''}],
+       sname:'Estado inicial',ssub:'SP no topo',
+       detail:'SP = 0x7FFF_0080. A stack está vazia (ou tem apenas dados de inicialização do processo). SP aponta para o topo — em x86/ARM, a stack cresce para baixo (endereços decrescentes). Valores acima de SP são a stack atual; abaixo são dados futuros. O SO reserva tipicamente 1–8 MB para a stack de cada thread.'},
+      {pc:'0x0040_1004',sp:'0x7FFF_0078',flags:{Z:0,N:0,C:0,V:0},stack:[{addr:'0x7FFF_0078',val:'RAX = 0x42 (salvo)',cls:'pushed'},{addr:'0x7FFF_0080',val:'[base da stack]',cls:''}],
+       sname:'PUSH / STR pré',ssub:'SP -= 8',
+       detail:'PUSH RAX (x86) ou STR X0,[SP,#-8]! (ARM). O SP decrementou 8 bytes (0x0080 → 0x0078) e o valor de RAX/X0 (0x42) foi escrito no novo endereço do SP. A instrução PUSH é atômica — SP e memória são atualizados juntos. Essa é a operação de prólogo de função: salvar registradores callee-saved antes de usá-los.'},
+      {pc:'0x0040_1008',sp:'0x7FFF_0070',flags:{Z:0,N:0,C:0,V:0},stack:[{addr:'0x7FFF_0070',val:'RBX = 0x99 (salvo)',cls:'pushed'},{addr:'0x7FFF_0078',val:'RAX = 0x42 (salvo)',cls:''},{addr:'0x7FFF_0080',val:'[base da stack]',cls:''}],
+       sname:'Segundo PUSH',ssub:'SP -= 8 novamente',
+       detail:'SP = 0x7FFF_0070. Mais um PUSH — agora RBX/X1 (0x99) foi salvo. A stack cresce para baixo a cada PUSH. Funções com muitas variáveis locais ou que chamam muitas funções aninhadas consomem muito SP. Stack overflow acontece quando SP passa do limite inferior da região reservada pelo SO — o próximo acesso causa segfault.'},
+      {pc:'0x0040_100C',sp:'0x7FFF_0078',flags:{Z:0,N:0,C:0,V:0},stack:[{addr:'0x7FFF_0070',val:'RBX = 0x99 (lixo agora)',cls:'popped'},{addr:'0x7FFF_0078',val:'RAX = 0x42 (salvo)',cls:''},{addr:'0x7FFF_0080',val:'[base da stack]',cls:''}],
+       sname:'POP / LDR pós',ssub:'SP += 8',
+       detail:'POP RBX (x86) ou LDR X1,[SP],#8 (ARM). Lê o valor do endereço atual do SP (0x7FFF_0070 → 0x99) e coloca em RBX/X1. Depois incrementa SP para 0x7FFF_0078. O valor em 0x7FFF_0070 ainda existe na memória — mas SP passou por cima dele. É "lixo" que será sobrescrito pelo próximo PUSH. Não há zero-fill no POP.'},
+      {pc:'0x0040_1010',sp:'0x7FFF_0080',flags:{Z:0,N:0,C:0,V:0},stack:[{addr:'0x7FFF_0080',val:'[base da stack]',cls:''}],
+       sname:'Stack restaurada',ssub:'epílogo completo',
+       detail:'SP = 0x7FFF_0080 — voltou ao estado inicial. Os dois POPs desfizeram os dois PUSHes. RAX e RBX foram restaurados aos valores originais. Isso é o epílogo de função: desempilhar tudo que foi empilhado no prólogo e executar RET. O RET faz POP do endereço de retorno da stack e coloca no PC.'},
+    ]
+  },
+  fl:{
+    cls:'fl', info:'Os flags são bits individuais num registrador de status (RFLAGS em x86, PSTATE/NZCV em ARM). Eles persistem entre instruções até serem sobrescritos pela próxima operação que os modifica. Instruções de branch leem flags mas não os alteram.',
+    steps:[
+      {pc:'0x0040_1000',sp:'0x7FFF_0080',flags:{Z:0,N:0,C:0,V:0},stack:[],
+       sname:'CMP inicial',ssub:'X0=15, X1=10',
+       detail:'CMP X0, X1 → calcula 15 - 10 = 5. Resultado: positivo, não-zero, sem carry, sem overflow. Z=0 (5 ≠ 0), N=0 (5 > 0), C=0 (15 ≥ 10, sem borrow), V=0. Esses flags ficam gravados até a próxima instrução que os modifique. B.GT seguinte vai ler esses flags e decidir saltar.'},
+      {pc:'0x0040_1004',sp:'0x7FFF_0080',flags:{Z:1,N:0,C:0,V:0},stack:[],
+       sname:'CMP resulta zero',ssub:'X0=10, X1=10',
+       detail:'CMP X0, X1 → calcula 10 - 10 = 0. Z=1 (resultado É zero → são iguais!). N=0, C=0, V=0. Agora B.EQ saltaria, B.NE não saltaria. Z=1 é o "são iguais" — é o flag mais verificado em condicionais. Loops do tipo while(x != 0) verificam Z após SUB ou AND.'},
+      {pc:'0x0040_1008',sp:'0x7FFF_0080',flags:{Z:0,N:1,C:1,V:0},stack:[],
+       sname:'CMP: menor que',ssub:'X0=3, X1=10',
+       detail:'CMP X0, X1 → calcula 3 - 10. Em unsigned: 3 - 10 causa borrow → C=1. O resultado em complemento de dois é um número grande positivo no barramento, mas interpretado como negativo em signed → N=1. Z=0, V=0. B.LT (signed less than) verifica N≠V: N=1, V=0 → N≠V → salta. Correto: 3 < 10.'},
+      {pc:'0x0040_100C',sp:'0x7FFF_0080',flags:{Z:0,N:1,C:0,V:1},stack:[],
+       sname:'ADD com overflow',ssub:'INT_MAX + 1',
+       detail:'ADD X0, X0, #1 onde X0 = 0x7FFFFFFF (INT_MAX). Resultado: 0x80000000 = -2147483648 em signed. V=1 (overflow: positivo + positivo = negativo). N=1 (bit alto = 1). C=0 (não houve carry no bit 64 — é overflow de 32 bits). Z=0. Isso é undefined behavior em C com int — mas o hardware apenas seta V=1 e continua.'},
+      {pc:'0x0040_1010',sp:'0x7FFF_0080',flags:{Z:0,N:0,C:0,V:0,IF:1},stack:[],
+       sname:'IF flag — interrupts',ssub:'STI / CPSIE',
+       detail:'O Interrupt Flag (IF=1 em x86, I bit no DAIF do ARM) controla se a CPU aceita hardware interrupts. STI seta IF=1 (interrupts habilitados). CLI zera IF=0 (bloqueia IRQs mascaráveis). ISRs desabilitam IF automaticamente ao entrar — para não serem interrompidas por novos IRQs. IRET restaura RFLAGS incluindo IF. É o mecanismo de atomicidade do kernel.'},
+    ]
+  }
+};
+
+let mode = 'pc', si = -1;
+
+function selReg(m) {
+  mode = m; si = -1;
+  ['pc','sp','fl'].forEach(k => {
+    document.querySelector('.rsb.'+k).className = 'rsb '+k+(k===m?' sel':'');
+  });
+  resetSim();
+}
+
+function buildState() {
+  const step = si>=0 ? MODES[mode].steps[si] : MODES[mode].steps[0];
+  const hl = (k) => si>=0 && (
+    (mode==='pc'&&k==='pc') || (mode==='sp'&&k==='sp') || (mode==='fl'&&k==='flags')
+  );
+  document.getElementById('state-grid').innerHTML = `
+    <div class="st-card${hl('pc')?' highlight pc-hl':''}">
+      <div class="st-label">PC — Program Counter</div>
+      <div class="st-val${mode==='pc'&&si>=0?' changed':''}">${step.pc}</div>
+    </div>
+    <div class="st-card${hl('sp')?' highlight sp-hl':''}">
+      <div class="st-label">SP — Stack Pointer</div>
+      <div class="st-val${mode==='sp'&&si>=0?' changed':''}">${step.sp}</div>
+    </div>
+    <div class="st-card${hl('flags')?' highlight fl-hl':''}">
+      <div class="st-label">Flags — Z N C V</div>
+      <div class="st-val${mode==='fl'&&si>=0?' changed':''}">
+        Z=${step.flags.Z} N=${step.flags.N} C=${step.flags.C} V=${step.flags.V}${step.flags.IF!==undefined?' IF='+step.flags.IF:''}
+      </div>
+    </div>`;
+
+  // extra visual
+  const extraCard = document.getElementById('extra-card');
+  const ev = document.getElementById('extra-vis');
+  const extraLabel = document.getElementById('extra-label');
+  if (mode==='sp') {
+    extraCard.style.display = '';
+    extraLabel.textContent = 'Stack (cresce para baixo ↓)';
+    const stack = step.stack || [];
+    ev.innerHTML = `<div class="stack-vis">${stack.map(f => `
+      <div class="stack-frame ${f.cls||''}">
+        <span class="stack-addr">${f.addr}</span>
+        <span class="stack-val">${f.val}</span>
+        ${f.addr===step.sp ? '<span class="sp-indicator">← SP</span>' : ''}
+      </div>`).join('')}</div>`;
+  } else if (mode==='fl') {
+    extraCard.style.display = '';
+    extraLabel.textContent = 'Flags ativos';
+    const f = step.flags;
+    ev.innerHTML = `<div class="flags-visual">${
+      ['Z','N','C','V'].map(k => `
+        <div class="flag-card${f[k]?' set':''}">
+          <div class="flag-name">${k}</div>
+          <div class="flag-val">${f[k]?'1':'0'}</div>
+          <div class="flag-meaning">${{Z:'zero',N:'negative',C:'carry',V:'overflow'}[k]}</div>
+        </div>`).join('')
+      }${f.IF!==undefined ? `<div class="flag-card${f.IF?' set':''}"><div class="flag-name">IF</div><div class="flag-val">${f.IF}</div><div class="flag-meaning">interrupts</div></div>` : ''}</div>`;
+  } else {
+    extraCard.style.display = 'none';
+    ev.innerHTML = '';
+  }
+}
+
+function renderNodes() {
+  const steps = MODES[mode].steps;
+  document.getElementById('sn-grid').innerHTML = steps.map((s,i) => `
+    <div class="sn${i<si?' done':i===si?' active':''}">
+      <div class="sn-n">${String(i+1).padStart(2,'0')}</div>
+      <div class="sn-name">${s.sname}</div>
+      <div class="sn-sub">${s.ssub}</div>
+    </div>`).join('');
+}
+
+function stepSim() {
+  const steps = MODES[mode].steps;
+  if (si >= steps.length-1) return;
+  si++;
+  renderNodes();
+  buildState();
+  const s = steps[si];
+  const db = document.getElementById('detail-box');
+  db.textContent = s.detail;
+  db.className = 'detail-box ' + mode;
+  document.getElementById('sim-ctr').innerHTML = 'Passo <span>' + (si+1) + '</span> de ' + steps.length;
+  if (si >= steps.length-1) {
+    document.getElementById('btn-next').textContent = 'Concluído';
+    document.getElementById('btn-next').disabled = true;
+  }
+}
+
+function resetSim() {
+  si = -1;
+  renderNodes();
+  buildState();
+  const db = document.getElementById('detail-box');
+  db.textContent = 'Clique em "Próximo passo" para ver o comportamento deste registrador, passo a passo.';
+  db.className = 'detail-box ' + mode;
+  document.getElementById('sim-ctr').innerHTML = 'Passo <span>0</span> de ' + MODES[mode].steps.length;
+  document.getElementById('btn-next').textContent = 'Próximo passo ›';
+  document.getElementById('btn-next').disabled = false;
+  document.getElementById('sim-info').textContent = MODES[mode].info;
+}
+
+renderNodes();
+buildState();
+document.getElementById('sim-info').textContent = MODES[mode].info;
+</script>
+</body>
+</html>
